@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kenya Wheeling Charge Calculator</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#f3f5f4;color:#1c2b26}
+header{background:#14452f;color:#fff;padding:18px 28px}
+header h1{margin:0;font-size:21px}
+header p{margin:4px 0 0;font-size:13px;opacity:.85}
+main{max-width:1180px;margin:20px auto;padding:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.card{background:#fff;border-radius:8px;padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.card h2{margin:0 0 10px;font-size:15px;color:#14452f;border-bottom:2px solid #d9e6df;padding-bottom:6px}
+.full{grid-column:1/-1}
+label{display:block;font-size:12.5px;margin:9px 0 3px;font-weight:600}
+input,select{width:100%;padding:6px 8px;border:1px solid #b9c7c0;border-radius:4px;font-size:14px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:11.5px;color:#5b6b64;font-weight:400}
+.chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px}
+.chk input{width:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+td,th{padding:6px 8px;border-bottom:1px solid #e4ebe7;text-align:right}
+td:first-child,th:first-child{text-align:left}
+tr.sub td{font-weight:700;background:#eef5f1}
+tr.tot td{font-weight:800;background:#14452f;color:#fff;font-size:15px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:700px){.kpi{grid-template-columns:1fr 1fr}}
+.k{background:#eef5f1;border-radius:6px;padding:10px}
+.k b{display:block;font-size:19px;color:#14452f}
+.k span{font-size:11.5px;color:#4b5d55}
+.warn{background:#fff6e0;border-left:4px solid #e0a100;padding:8px 12px;margin:8px 0;font-size:12.5px;border-radius:3px}
+.bad{background:#fde8e8;border-color:#c0392b}
+.ok{background:#e6f5ec;border-color:#2e8b57}
+.small{font-size:11.5px;color:#5b6b64;line-height:1.5}
+button{background:#14452f;color:#fff;border:0;padding:8px 14px;border-radius:4px;cursor:pointer;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>Kenya Wheeling Charge Calculator</h1>
+<p>Based on EPRA "Wheeling Framework &amp; Tariff Methodology for Open Access in the Electricity Grid in Kenya" (November 2026, consultation draft) &mdash; indicative estimates only</p>
+</header>
+<main>
+
+<section class="card">
+<h2>1. Transaction</h2>
+<label>Network used
+<select id="net">
+<option value="D">Distribution only (≤66 kV) – WT<sub>D</sub></option>
+<option value="T">Transmission only (≥132 kV) – WT<sub>T</sub></option>
+<option value="C">Composite transmission + distribution – WT<sub>T&amp;D</sub></option>
+</select></label>
+<label>Contract type
+<select id="firm">
+<option value="firm">Firm (≥90% Guaranteed Availability; 50% fixed / 50% variable)</option>
+<option value="nonfirm">Non-firm (100% variable on metered energy)</option>
+</select></label>
+<div class="row">
+<div><label>Contracted capacity (MW)</label><input id="cc" type="number" value="2" step="any" min="0"></div>
+<div><label>Billing-period hours <span class="hint">(30d = 720)</span></label><input id="hrs" type="number" value="720" step="any" min="0"></div>
+</div>
+<div class="row">
+<div><label>Contracted demand (MVA) <span class="hint">(eligibility check)</span></label><input id="mva" type="number" value="2.2" step="any" min="0"></div>
+<div><label>Billing periods per year</label><input id="ppy" type="number" value="12" min="1"></div>
+</div>
+</section>
+
+<section class="card">
+<h2>2. Metered energy for the month (kWh)</h2>
+<label>Energy injected at injection point (AC<sub>jt</sub>) <span class="hint">kWh</span></label>
+<input id="inj" type="number" value="1000000" step="any" min="0">
+<label>Energy actually withdrawn by Buyer (AC<sub>wt</sub>) <span class="hint">kWh</span></label>
+<input id="wd" type="number" value="965000" step="any" min="0">
+<label>Approved system loss factor L (%) <span class="hint">set by EPRA – not stated in the document; placeholder, replace</span></label>
+<input id="loss" type="number" value="3.5" step="any" min="0">
+<label>Contracted energy scheduled at injection point (CC<sub>jt</sub>) <span class="hint">kWh (for delivery check)</span></label>
+<input id="sched" type="number" value="1000000" step="any" min="0">
+</section>
+
+<section class="card">
+<h2>3. Tariffs &amp; levies (editable)</h2>
+<div class="row">
+<div><label>WT<sub>D</sub> Distribution (KSh/kWh)</label><input id="wtd" type="number" value="0.95" step="any"></div>
+<div><label>WT<sub>T</sub> Transmission (KSh/kWh)</label><input id="wtt" type="number" value="0.60" step="any"></div>
+</div>
+<div class="row">
+<div><label>WT<sub>T&amp;D</sub> Composite (KSh/kWh)</label><input id="wtc" type="number" value="1.55" step="any"></div>
+<div><label>Guaranteed Availability GA (%)</label><input id="ga" type="number" value="90" step="any"></div>
+</div>
+<div class="row">
+<div><label>Fixed share of firm tariff (%)</label><input id="fixsh" type="number" value="50" step="any"></div>
+<div><label>EPRA levy (KSh/kWh)</label><input id="epra" type="number" value="0.08" step="any"></div>
+</div>
+<div class="row">
+<div><label>Rural Electrification levy (% of energy value)</label><input id="rep" type="number" value="5" step="any"></div>
+<div><label>Contract energy price (KSh/kWh) <span class="hint">value basis for REP levy</span></label><input id="price" type="number" value="9" step="any"></div>
+</div>
+<div class="row">
+<div><label>Actual Monthly Availability AMA (%)</label><input id="ama" type="number" value="97" step="any"></div>
+<div><label>VAT rate (%) <span class="hint">assumption: not in document</span></label><input id="vat" type="number" value="16" step="any"></div>
+</div>
+<div class="chk"><input type="checkbox" id="ama3"><label style="margin:0;font-weight:400">AMA has been below GA for 3 consecutive months (fixed payments cease)</label></div>
+<div class="chk"><input type="checkbox" id="usevat" checked><label style="margin:0;font-weight:400">Apply VAT on wheeling charge and levies</label></div>
+</section>
+
+<section class="card">
+<h2>4. Comparison inputs</h2>
+<label>KPLC retail tariff applicable to the Buyer (KSh/kWh, all-in energy) <span class="hint">used for over-withdrawal and for savings comparison. Check your current CI tariff on the EPRA gazette.</span></label>
+<input id="retail" type="number" value="14" step="any">
+<label>Pass-through costs on over-withdrawal (KSh/kWh)</label>
+<input id="pass" type="number" value="0" step="any">
+<label>Imbalance price for approved excess injection (KSh/kWh) <span class="hint">contractual / approved price</span></label>
+<input id="imb" type="number" value="0" step="any">
+<p class="small">Defaults for retail tariff, energy price, loss factor and VAT are placeholders, not figures from the framework. Replace them with your contract and gazetted values.</p>
+</section>
+
+<section class="card full">
+<h2>Results</h2>
+<div id="msgs"></div>
+<div class="kpi" id="kpi"></div>
+<br>
+<table id="tbl"></table>
+<br>
+<table id="split"></table>
+<p style="margin-top:12px"><button onclick="window.print()">Print / save PDF</button></p>
+</section>
+
+<section class="card full">
+<h2>Method notes (from the framework)</h2>
+<div class="small">
+<b>Tariffs (s.2.4):</b> WT<sub>D</sub> KSh 0.95, WT<sub>T</sub> KSh 0.60, WT<sub>T&amp;D</sub> KSh 1.55 per kWh, postage-stamp allocation, i.e. WT = RR / [G·(1−L)].<br>
+<b>Fixed/variable (s.2.4.5):</b> Firm contract: 50% of the tariff is payable on contracted capacity × GA × hours in the billing period; the other 50% on metered energy. The framework does not say whether metered energy is injected or withdrawn; this calculator bills it on energy withdrawn, capped at the expected withdrawal E<sub>wt</sub> (over-withdrawal is billed separately at retail).<br>
+<b>Availability adjustment (s.2.4.6):</b> Actual tariff = (AMA/GA) × tariff when AMA &lt; GA; no adjustment at or above 90%. If AMA &lt; 90% for 3 consecutive months the fixed obligation ceases and everything is variable. The text applies the adjustment to WT<sub>T&amp;D</sub>; this calculator applies it to whichever tariff is selected.<br>
+<b>Levies (s.2.4.4):</b> Rural Electrification levy 5% of the value of energy transited; EPRA levy KSh 0.08/kWh; collected by the Network Service Provider.<br>
+<b>Energy accounting (s.3.2):</b> Expected withdrawal E<sub>wt</sub> = AC<sub>jt</sub>(1−L). Withdrawal above E<sub>wt</sub> is over-withdrawal, billed by KPLC at the retail rate plus pass-through. Withdrawal below E<sub>wt</sub> is under-withdrawal: no compensation is owed by the generator or the network operator.<br>
+<b>Revenue sharing (s.2.4.8):</b> Transmission: KETRACO 91% / KPLC 9%. Composite: KPLC 57% / KETRACO 43%. Distribution: KPLC.<br>
+<b>Eligibility:</b> Section 2.4 states a threshold of 1 MW (distribution) and 10 MW (transmission); section 5.2 states 1 MVA and 10 MVA. Both are flagged by the check above.<br>
+<b>Not in the document:</b> approved loss factors, VAT treatment, retail tariffs and use-of-system charges beyond the wheeling tariff. This is a consultation draft; figures may change before EPRA finalises it.
+</div>
+</section>
+</main>
+<footer style="text-align:center;padding:18px;font-size:13px;color:#5b6b64">Built by Zack</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const n=id=>parseFloat($(id).value)||0;
+const f=(x,d=0)=>x.toLocaleString('en-KE',{minimumFractionDigits:d,maximumFractionDigits:d});
+function calc(p){
+  const L=p.loss/100, GA=p.ga/100, AMA=p.ama/100;
+  const base={D:p.wtd,T:p.wtt,C:p.wtc}[p.net];
+  const adj = AMA<GA ? AMA/GA : 1;
+  const tariff = base*adj;
+  const expected = p.inj*(1-L);
+  const dev = p.wd-expected;
+  const over = Math.max(0,dev), under = Math.max(0,-dev);
+  const wheeledKwh = Math.min(p.wd, expected);          // energy wheeled through the network
+  let fixed=0, variable;
+  const fixedActive = p.firm==='firm' && !p.ama3;
+  if(fixedActive){
+    const fixedBasisKwh = p.cc*1000*GA*p.hrs;           // contracted capacity x GA x hours
+    fixed = tariff*(p.fixsh/100)*fixedBasisKwh;
+    variable = tariff*(1-p.fixsh/100)*wheeledKwh;
+  } else {
+    variable = tariff*wheeledKwh;
+  }
+  const wheeling = fixed+variable;
+  const repLevy = p.rep/100*p.price*wheeledKwh;
+  const epraLevy = p.epra*wheeledKwh;
+  const overCharge = over*(p.retail+p.pass);
+  const subtotal = wheeling+repLevy+epraLevy;
+  const vat = p.usevat ? p.vat/100*(wheeling+repLevy+epraLevy) : 0;
+  const total = subtotal+vat+overCharge;
+  const energyCost = wheeledKwh*p.price;
+  const landed = wheeledKwh>0 ? (energyCost+total)/ (p.wd) : 0;
+  const splits={D:[['KPLC',1]],T:[['KETRACO',.91],['KPLC',.09]],C:[['KPLC',.57],['KETRACO',.43]]}[p.net];
+  const overDeliv = Math.max(0,p.inj-p.sched);
+  const underDeliv = Math.max(0,p.sched-p.inj);
+  return {L,base,adj,tariff,expected,dev,over,under,wheeledKwh,fixed,variable,wheeling,repLevy,epraLevy,overCharge,subtotal,vat,total,energyCost,landed,splits,fixedActive,overDeliv,underDeliv,
+    effPerKwh: wheeledKwh>0 ? (wheeling+repLevy+epraLevy+vat)/wheeledKwh : 0};
+}
+function params(){
+  return {net:$('net').value,firm:$('firm').value,cc:n('cc'),hrs:n('hrs'),mva:n('mva'),ppy:n('ppy')||12,
+    inj:n('inj'),wd:n('wd'),loss:n('loss'),sched:n('sched'),wtd:n('wtd'),wtt:n('wtt'),wtc:n('wtc'),
+    ga:n('ga')||90,fixsh:n('fixsh'),epra:n('epra'),rep:n('rep'),price:n('price'),ama:n('ama'),vat:n('vat'),
+    ama3:$('ama3').checked,usevat:$('usevat').checked,retail:n('retail'),pass:n('pass'),imb:n('imb')};
+}
+function render(){
+  const p=params(), r=calc(p), m=[];
+  const add=(c,t)=>m.push(`<div class="warn ${c}">${t}</div>`);
+  // eligibility
+  const minMVA = p.net==='D'?1:10;
+  if(p.mva<minMVA) add('bad',`Demand ${f(p.mva,2)} MVA is below the ${minMVA} MVA minimum for ${p.net==='D'?'distribution':'transmission/composite'} open access (framework s.5.2; s.2.4 gives the threshold in MW).`);
+  else add('ok',`Eligibility: ${f(p.mva,2)} MVA meets the ${minMVA} MVA threshold.`);
+  if(p.cc>p.mva) add('',`Contracted capacity (${p.cc} MW) exceeds contracted demand (${p.mva} MVA); check the inputs.`);
+  if(p.ama<p.ga) add('',`AMA ${p.ama}% is below GA ${p.ga}%: tariff scaled by AMA/GA = ${f(r.adj,4)}.`);
+  if(p.ama3) add('',`Fixed payments have ceased (AMA below GA for 3 consecutive months): all charges are variable.`);
+  if(p.firm==='nonfirm') add('',`Non-firm contract: no fixed charge.`);
+  if(r.over>0) add('bad',`Over-withdrawal of ${f(r.over)} kWh: billed by KPLC at the retail rate plus pass-through.`);
+  if(r.under>0) add('',`Under-withdrawal of ${f(r.under)} kWh: no compensation is payable by the generator or the network operator.`);
+  if(r.underDeliv>0) add('',`Under-delivery of ${f(r.underDeliv)} kWh against schedule: treatment depends on cause (generator, network, off-taker, force majeure) under the contract.`);
+  if(r.overDeliv>0) add('',`Over-delivery of ${f(r.overDeliv)} kWh: paid at the agreed/approved imbalance price only if scheduled or approved; otherwise deemed lost.`);
+  $('msgs').innerHTML=m.join('');
+  const retailEq=p.retail;
+  const saving=(retailEq - r.landed)*p.wd;
+  $('kpi').innerHTML=[
+    ['Total network charges (month)','KSh '+f(r.total)],
+    ['Wheeling charge','KSh '+f(r.wheeling)],
+    ['Effective wheeling + levies (all-in)','KSh '+f(r.effPerKwh,3)+'/kWh'],
+    ['Landed cost incl. energy','KSh '+f(r.landed,2)+'/kWh'],
+    ['Annualised network charges','KSh '+f(r.total*p.ppy)],
+    ['Tariff applied','KSh '+f(r.tariff,4)+'/kWh'],
+    ['Expected withdrawal','kWh '+f(r.expected)],
+    ['Monthly saving vs retail','KSh '+f(saving)]
+  ].map(a=>`<div class="k"><b>${a[1]}</b><span>${a[0]}</span></div>`).join('');
+  const row=(a,b,cls='')=>`<tr class="${cls}"><td>${a}</td><td>${b}</td></tr>`;
+  $('tbl').innerHTML=
+    `<tr><th>Line</th><th>KSh</th></tr>`+
+    row(`Fixed wheeling charge ${r.fixedActive?`(${f(p.fixsh)}% × ${f(r.tariff,4)} × ${f(p.cc*1000*p.ga/100*p.hrs)} kWh-eq)`:'(none)'}`,f(r.fixed))+
+    row(`Variable wheeling charge (${f(r.tariff*(r.fixedActive?1-p.fixsh/100:1),4)} × ${f(r.wheeledKwh)} kWh)`,f(r.variable))+
+    row('Wheeling charge',f(r.wheeling),'sub')+
+    row(`Rural Electrification levy (${p.rep}% × KSh ${p.price}/kWh × energy)`,f(r.repLevy))+
+    row(`EPRA levy (KSh ${p.epra}/kWh)`,f(r.epraLevy))+
+    row(`VAT ${p.usevat?p.vat+'%':'(not applied)'}`,f(r.vat))+
+    row(`Over-withdrawal charge (${f(r.over)} kWh × ${f(p.retail+p.pass,2)})`,f(r.overCharge))+
+    row('Total payable to network / retailer',f(r.total),'tot');
+  $('split').innerHTML=`<tr><th>Wheeling revenue split (s.2.4.8)</th><th>KSh</th></tr>`+
+    r.splits.map(s=>row(`${s[0]} (${f(s[1]*100)}%)`,f(r.wheeling*s[1]))).join('');
+}
+document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',render));
+render();
+</script>
+</body>
+</html>
